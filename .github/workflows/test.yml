@@ -513,6 +513,43 @@ jobs:
       - name: "Python test"
         run: make python-test
 
+  pytorch: # PyTorch library
+    name: "PyTorch Tests"
+    runs-on: ubuntu-24.04
+    needs: [ 'unit' ]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: "Install Racket"
+        uses: Bogdanp/setup-racket@v1.15
+        with:
+          architecture: 'x64'
+          distribution: 'full'
+          variant: 'CS'
+          version: '${{ env.RACKET_VERSION }}'
+
+      - name: "Install Python"
+        uses: actions/setup-python@v7
+        with:
+          python-version: '${{ env.PYTHON_VERSION }}'
+
+      - name: "Install Packages"
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmpfr6 libmpfr-dev
+
+      - name: "Install PyTorch and NumPy"
+        run: python3 -m pip install torch numpy
+
+      - name: "Install as Racket package"
+        run: raco pkg install --auto
+
+      - name: "PyTorch sanity"
+        run: make pytorch-sanity
+
+      - name: "PyTorch test"
+        run: make pytorch-test
+
   fortran:    # Fortran language (2003)
     name: "Fortran Tests"
     runs-on: ubuntu-24.04

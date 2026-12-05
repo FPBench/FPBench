@@ -6,7 +6,7 @@
   (supported-list
     (invert-op-proc
       (curry set-member?
-        '(fdim isnormal nearbyint fma cbrt tgamma remainder round
+        '(fdim exp1 isnormal nearbyint fma cbrt tgamma remainder round erf
           array dim size ref for for* tensor tensor*)))
     (curry set-member? '(TRUE FALSE INFINITY NAN PI E))
     (curry set-member? '(binary32 binary64))
@@ -78,11 +78,30 @@
 (define (assignment->pytorch var val ctx)
   (format "~a = ~a" var val))
 
+(define (round->pytorch expr ctx)
+  (format "(~a).to(dtype=~a)"
+          expr
+          (precision->pytorch-dtype (ctx-lookup-prop ctx ':precision))))
+
+(define (implicit-round->pytorch op arg arg-ctx ctx)
+  (define prec (ctx-lookup-prop ctx ':precision))
+  (define arg-prec (ctx-lookup-prop arg-ctx ':precision))
+  (if (and (set-member? '(+ - * /) op)
+           (> (precision-rank prec) (precision-rank arg-prec)))
+      (round->pytorch arg ctx)
+      arg))
+
+(define (precision-rank precision)
+  (match precision
+    ['binary32 32]
+    ['binary64 64]
+    [_ 0]))
+
 (define (program->pytorch name args arg-ctxs body ret ctx used-vars)
   (format "def ~a(~a):\n~a\treturn ~a\n" name
           (string-join args ", ") body ret))
 
-;; use torch.where instead of if/else
+; use torch.where instead of if/else
 (define-expr-visitor imperative-visitor pytorch-visitor
   [(visit-if vtor cond ift iff #:ctx ctx)
    (define-values (cond* _) (visit/ctx vtor cond ctx))
@@ -102,8 +121,11 @@
     #:flags '(colon-instead-of-brace
               no-parens-around-condition
               use-elif
-              boolean-ops-use-name)
+              boolean-ops-use-name
+              round-after-operation)
     #:visitor pytorch-visitor
+    #:round round->pytorch
+    #:implicit-round implicit-round->pytorch
     #:reserved pytorch-reserved
   ))
 

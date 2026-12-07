@@ -124,6 +124,13 @@ else
 	$(warning skipping Python sanity tests; unable to find Python interpreter)
 endif
 
+pytorch-sanity:
+ifneq (, $(shell python3 -c "import torch" 2>/dev/null && echo yes))
+	cat $(SANITY) | racket infra/test-core2pytorch.rkt --repeat 1 --error 3
+else
+	$(warning skipping PyTorch sanity tests; unable to import torch)
+endif
+
 fortran-sanity:
 ifneq (, $(shell which $(CC)))
 	cat $(SANITY) | racket infra/test-core2fortran03.rkt --repeat 1
@@ -168,7 +175,7 @@ endif
 
 sanity: c-sanity cuda-sanity java-sanity js-sanity go-sanity smtlib2-sanity sollya-sanity \
 		wls-sanity cml-sanity fptaylor-sanity scala-sanity ocaml-sanity \
-		python-sanity fortran-sanity matlab-sanity haskell-sanity julia-sanity \
+		python-sanity pytorch-sanity fortran-sanity matlab-sanity haskell-sanity julia-sanity \
 		rust-sanity vivado-sanity
 
 raco-test:
@@ -276,6 +283,13 @@ else
 	$(warning skipping Python tests; unable to find Python interpreter)
 endif
 
+pytorch-test:
+ifneq (, $(shell python3 -c "import torch" 2>/dev/null && echo yes))
+	cat $(TESTS) | racket infra/test-core2pytorch.rkt --error 3
+else
+	$(warning skipping PyTorch tests; unable to import torch)
+endif
+
 fortran-test:
 ifneq (, $(shell which $(CC)))
 	cat $(TESTS) | racket infra/test-core2fortran03.rkt --error 3
@@ -370,7 +384,7 @@ tensor-test:
 tools-test: export-test transform-test toolserver-test evaluate-test tensor-test
 
 test: c-test cuda-test java-test js-test go-test smtlib2-test sollya-test wls-test \
-	  cml-test fptaylor-test daisy-test ocaml-test python-test matlab-test \
+	  cml-test fptaylor-test daisy-test ocaml-test python-test pytorch-test matlab-test \
 	  haskell-test rust-test vivado-test export-test transform-test \
 	  toolserver-test evaluate-test raco-test
 
@@ -383,7 +397,7 @@ www/benchmarks.jsonp: $(wildcard benchmarks/*.fpcore)
 .PHONY: c-sanity c-test fptaylor-sanity fptaylor-test js-sanity js-test \
 		julia-sanity julia-test julia-benchmarks julia-binary64 julia-binary32 \
 		smtlib2-sanity smtlib2-test sollya-sanity sollya-test wls-sanity wls-test \
-		cml-sanity cml-test go-sanity go-test scala-sanity scala-test \
+		cml-sanity cml-test go-sanity go-test scala-sanity scala-test pytorch-sanity pytorch-test\
 		vivado-sanity vivado-test raco-test export-test transform-test \
 		toolserver-test evaluate-test tools-test sanity test testsetup setup \
 		update-tool-tests clean
